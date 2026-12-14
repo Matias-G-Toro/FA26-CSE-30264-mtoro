@@ -7,21 +7,37 @@ import os
 import csv
 import json
 from pathlib import Path
+import signal
+import string
 
-class Token:
-    def __init__(self, client_id=None: str, client_token=None: int):
-        self.client_id=client_id
-        self.client_token=client_token
-        self.charset = string.printable.strip() # len 94. 94 choose 2 is 10^14
-        # self.charset.choices(self.charset,k=12)
+def handler(signum, frame):
+    print('Signal handler called with signal', signum)
+    interrupt_write.send(b'\0')
+signal.signal(signal.SIGINT, handler)
 
-    def assign_token(self):
-        # NOTE: The cumulative probability of a collision reaches 50% at approximately
-        # 23 million choices (94 choose 12 sized set, used AI to help me estimate this)
-        # For the purposes of this assignment, the probability of collision is close enough
-        # to zero such that we don't make a retry loop for this, and leave it for a design
-        # choice for part 3.
-        self.client_token = ''.join(random.choices(self.charset,k=12))
+class Tokens:
+    def __init__(self):
+        self.token_pool = set()
+        self.token_id_pairs = dict()
+        self.charset = string.printable.strip() 
+    def create_token(self, client_id):
+        # discard old token
+        if client_id in self.token_id_pairs:
+            self.token_pool.remove(self.token_id_pairs[client_id])
+            self.token_id_pairs.pop(client_id)
+
+        while True:
+            # 12-char ascii random
+            client_token = ''.join(random.choices(self.charset,k=12)) 
+
+            # Register the new token; retry if not unique
+            if client_token not in self.token_pool:
+                self.token_id_pairs[client_id] = client_token
+                self.token_pool.add(client_token)
+                break
+
+        return client_token
+            
 
 
 # TODO: append dictionary for authlists/auth1.csv
@@ -76,7 +92,7 @@ def parse_arguments():
 if __name__ == "__main__":
     args = parse_arguments()
     id_authinfo = init_auth(args.auth)
-    id_tokens = dict()
+    tokens = Tokens()
     # scanset = init_scan(args.scan)
     print(f"id_authinfo (user-passwd list) made:\n\t{id_authinfo}")
 
@@ -87,40 +103,43 @@ if __name__ == "__main__":
 
     server_socket.bind(server_address_port)
     print(f"server process binded to {server_address_port}, starting to listen")
-
     
     # TODO: add timeout
     # TODO: wrap everything below in loop
     # Get HELLO2
     client_data = server_socket.recvfrom(1024)
     print("client received data")
-    msg_from_client = client_data[0].decode()
+    hello2_msg = client_data[0].decode()
 
-    msg_args = msg_from_client.split()
+    hello2_args = hello2_msg.split()
     client_address, client_port = client_data[1]
-    print(msg_args, client_address, client_port)
+    print(client_address, client_port, hello2_args)
 
     # Process HELLO2 message
-    if (msg_args[0] == "HELLO2" and len(msg_args) == 5):
-        msg_id = msg_args[2]
-        msg_auth_type = msg_args[3]
-        msg_auth = msg_args[4]
+    if (hello2_args[0] == "HELLO2" and len(hello2_args) == 5):
+        hello2_status = hello2_args[1]
+        hello2_id = hello2_args[2]
+        hello2_authmode = hello2_args[3]
+        hello2_authinfo = hello2_args[4]
 
-        # Confirm that the ID provided by the client matches up correctly using one of the auth lists.
-        # Generate a random string (nonce) of 8-12 characters for the AUTHTOKEN using the same AUTHSIMPLE auth mode.
-        print(msg_id, msg_auth_type, msg_auth)
-        if msg_auth == "AuthTestOnly39#":
-            print("you can just do whatever")
-            # TODO: build hello_response
-            hello_response = "RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps".encode("utf-8")
+        print(hello2_id, hello2_authmode, hello2_authinfo)
+        # bypassed
+        if hello2_authinfo == "AuthTestOnly39#":
+            print("security bypassed (testing)")
+            fresh_token = tokens.create_token(hello2_id)
+            rhello2_response = f"RHELLO2 {hello2_status} {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}"
+            h2_response = "RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps".encode("utf-8")
             server_socket.sendto(hello_response, client_data[1])
 
-        elif msg_id in id_authinfo and id_authinfo[msg_id] == msg_auth:
-            print("security bypassed!")
-            pass
-            
-            # TODO: you can speak
+        # legit login
+        elif hello2_id in id_authinfo and id_authinfo[hello2_id] == hello2_authinfo:
+            fresh_token = tokens.create_token(hello2_id)
+            print(f"{hello2_id} logged in with authmode {hello2_authmode} from {client_address}:{client_port}!")
+            rhello2_response = f"RHELLO2 {hello2_status} {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}"
+
+        # failed login
         else:
+            print("TODO")
             pass
             # TODO: you can't speak
         
