@@ -27,9 +27,7 @@ def parse_arguments():
 if __name__ == "__main__":
     args = parse_arguments()
 
-    # set address and port
-    server_address_port = (args.host, args.port) # IP and Port of Dispath server
-
+    server_address_port = (args.host, args.port) 
     # create a UDP socket at client side
     client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
@@ -37,14 +35,18 @@ if __name__ == "__main__":
     # TODO: while invalid_client_response:
     # Send HELLO2 to server
     authmode="SIMPLE"
-    message=f"HELLO2 OK {args.id} {authmode} {args.authinfo}".encode("utf-8")
-    client_socket.sendto(message, server_address_port)
+    hello2_msg=f"HELLO2 {args.id} {authmode} {args.authinfo}".encode("utf-8")
+    client_socket.sendto(hello2_msg, server_address_port)
+    print("TO SERVER: " + hello2_msg.decode("utf-8"))
 
     # Receive Response from server
     server_data = client_socket.recvfrom(1024)
-    print("received")
-    msg_from_server = server_data[0].decode()
-    msg_from_server = msg_from_server.split()
+    msg_from_server = server_data[0].decode("utf-8")
+    print("FROM SERVER: " + msg_from_server)
+
+    # rdytoscan_msg = prep_rdytoscan(msg_from_server)
+    # client_socket.sendto(rdytoscan, server_address_port)
+    # msg_from_server = msg_from_server.split()
     # TODO: S->C CLRTOSCAN BADPWD BadPassword
 
 
@@ -52,7 +54,6 @@ if __name__ == "__main__":
     # C->S RDYTOSCAN GoIrishBeatStanford OneSecondRemains
     # C->S RDYTOSCAN GoIrishBeatStanford TheFoxJumps
 
-    print(f"Message from server: {msg_from_server}")
 
 
 # If successfully authenticated, it should send a RDYTOSCAN request to the server.
