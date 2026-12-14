@@ -14,3 +14,6 @@ python3 ../p1/cp1/p1/stock/server-grab.py --port 5403 files.json
 python3 
 ```
 
+
+NOTE: Key assumption is that if the client sends a bad message or the server receives a rogue
+connection that wants to put a bad password, it prints some logging error info and quits

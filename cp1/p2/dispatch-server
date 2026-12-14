@@ -142,8 +142,8 @@ if __name__ == "__main__":
     # TODO: add timeout
     # TODO: wrap everything below in loop
     # Get HELLO2
-    client_data = server_socket.recvfrom(1024)
-    hello2_msg = client_data[0].decode("utf-8")
+    hello2_data = server_socket.recvfrom(1024)
+    hello2_msg = hello2_data[0].decode("utf-8")
     print("FROM CLIENT: " + hello2_msg)
 
     hello2_args = hello2_msg.split()
@@ -161,6 +161,8 @@ if __name__ == "__main__":
         print("TO CLIENT: " + rhello2_response.decode("utf-8"))
 
     # Respond to RDYTOSCAN with CLRTOSCAN
+    rdytoscan_data = server_socket.recvfrom(1024)
+    rdytoscan_msg = rdytoscan_data[0].decode("utf-8")
     """
     # Process HELLO2 message
     if (hello2_args[0] == "HELLO2" and len(hello2_args) == 5):

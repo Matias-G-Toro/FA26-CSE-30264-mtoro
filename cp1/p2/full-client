@@ -6,9 +6,12 @@ import argparse
 import time
 import random
 
+# TODO: Loop forever so this can actually happen
+def handler(signum, frame):
+    print("quitting gracefully")
+    sys.exit(0)
+
 def parse_arguments():
-    # ./full-client 127.0.0.1 54057 RandomID AuthTestOnly39#
-    # ./full-client 127.0.0.1 54102 GoIrishBeatStanford AuthTest
     parser = argparse.ArgumentParser(
         prog="full-client",
         description="Authenticate yourself with the server to download all files using."
@@ -24,8 +27,24 @@ def parse_arguments():
         sys.exit(1)
     return args
 
+def prep_rdytoscan(rhello2_msg: str) -> None|(list[str], bytes):
+    rhello2_args = rhello2_msg.split()
+    if (rhello2_args[0] == "RHELLO2" and len(rhello2_args) == 7):
+        response_id = rhello2_args[2]
+        response_token = rhello2_args[6]
+        return f"CLRTOSCAN {response_id} {response_token}".encode("utf-8"), rhello2_args
+    else:
+        if len(rhello2_args) == 3:
+            print(f"response-status: {rhello2_args[1]}")
+            print(f"msg: {rhello2_args[2]}")
+        return None # Bad format/message
+
+
 if __name__ == "__main__":
     args = parse_arguments()
+
+    # Allow graceful killing of loop
+    signal.signal(signal.SIGINT, handler)
 
     server_address_port = (args.host, args.port) 
     # create a UDP socket at client side
@@ -39,14 +58,18 @@ if __name__ == "__main__":
     client_socket.sendto(hello2_msg, server_address_port)
     print("TO SERVER: " + hello2_msg.decode("utf-8"))
 
-    # Receive Response from server
+    # Receive RHELLO2 from server
     server_data = client_socket.recvfrom(1024)
     msg_from_server = server_data[0].decode("utf-8")
     print("FROM SERVER: " + msg_from_server)
 
-    # rdytoscan_msg = prep_rdytoscan(msg_from_server)
-    # client_socket.sendto(rdytoscan, server_address_port)
-    # msg_from_server = msg_from_server.split()
+    if prepvals := prep_rdytoscan(msg_from_server):
+        crtoscan_msg, rhello2_args = prepvals
+    else:
+        # TODO - implement quitting if you are rejected
+        sys.exit(1)
+    client_socket.sendto(rdytoscan, server_address_port)
+
     # TODO: S->C CLRTOSCAN BADPWD BadPassword
 
 
