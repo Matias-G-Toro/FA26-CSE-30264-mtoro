@@ -6,9 +6,8 @@ import argparse
 import time
 import random
 
-# TODO: Loop forever so this can actually happen
 def handler(signum, frame):
-    print("quitting gracefully")
+    print("\nquitting gracefully")
     sys.exit(0)
 
 def parse_arguments():
@@ -27,12 +26,12 @@ def parse_arguments():
         sys.exit(1)
     return args
 
-def prep_rdytoscan(rhello2_msg: str) -> None|(list[str], bytes):
+def prep_rdytoscan(rhello2_msg: str):
     rhello2_args = rhello2_msg.split()
     if (rhello2_args[0] == "RHELLO2" and len(rhello2_args) == 7):
         response_id = rhello2_args[2]
         response_token = rhello2_args[6]
-        return f"CLRTOSCAN {response_id} {response_token}".encode("utf-8"), rhello2_args
+        return f"RDYTOSCAN {response_id} {response_token}".encode("utf-8"), rhello2_args
     else:
         if len(rhello2_args) == 3:
             print(f"response-status: {rhello2_args[1]}")
@@ -58,10 +57,32 @@ if __name__ == "__main__":
     client_socket.sendto(hello2_msg, server_address_port)
     print("TO SERVER: " + hello2_msg.decode("utf-8"))
 
-    # Receive RHELLO2 from server
-    server_data = client_socket.recvfrom(1024)
-    msg_from_server = server_data[0].decode("utf-8")
-    print("FROM SERVER: " + msg_from_server)
+    # Receive RHELLO2 from server TODO (if all goes well)
+    rhello2_response = client_socket.recvfrom(1024)
+    rhello2_msg = rhello2_response[0].decode("utf-8")
+    print("FROM SERVER: " + rhello2_msg)
+
+    # Prepare & send RDYTOSCAN to server TODO (if all goes well)
+    if rdy_vals := prep_rdytoscan(rhello2_msg):
+        rdytoscan_msg, rdy_vals = rdy_vals
+    else:
+        sys.exit(0)
+        # TODO: Keep looping and retrying. Log errors. Maybe
+        # move the logging out of the function.
+
+    client_socket.sendto(rdytoscan_msg, server_address_port)
+    print(f"TO SERVER: {rdytoscan_msg.decode('utf-8')}")
+
+    # Receive CLRTOSCAN FROM SERVER
+    clrtoscan_response = client_socket.recvfrom(1024)
+    clrtoscan_msg = clrtoscan_response[0].decode("utf-8")
+    print(f"FROM SERVER: {clrtoscan_msg}")
+
+    
+    # Prepare 
+
+    # S->C RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps
+    # S->C CLRTOSCAN BADPWD BadPassword
 
     if prepvals := prep_rdytoscan(msg_from_server):
         crtoscan_msg, rhello2_args = prepvals

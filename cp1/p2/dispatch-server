@@ -122,7 +122,6 @@ def get_hello2_response(hello2_args: list[str], client_address: str, client_port
         # TODO: Confirm that the ID provided by the client matches up correctly using one of the auth lists. 
         # TODO: Generate a random string (nonce) of 8-12 characters for the AUTHTOKEN using the same AUTHSIMPLE auth mode.
         # Each client should get a different AUTHTOKEN. If the same ID is used, only the new AUTHTOKEN should work.
-    
 
 if __name__ == "__main__":
     args = parse_arguments()
@@ -141,62 +140,36 @@ if __name__ == "__main__":
     
     # TODO: add timeout
     # TODO: wrap everything below in loop
-    # Get HELLO2
-    hello2_data = server_socket.recvfrom(1024)
-    hello2_msg = hello2_data[0].decode("utf-8")
-    print("FROM CLIENT: " + hello2_msg)
+    while True:
+        # HELLO2 Reception & Parsing
+        hello2_data = server_socket.recvfrom(1024)
+        hello2_msg = hello2_data[0].decode("utf-8")
+        print("FROM CLIENT: " + hello2_msg)
 
-    hello2_args = hello2_msg.split()
-    client_address, client_port = client_data[1]
+        hello2_args = hello2_msg.split()
+        client_address, client_port = hello2_data[1]
 
-    # Respond to HELLO2 with RHELLO2
-    rhello2_response = get_hello2_response(hello2_args, client_address, client_port)
-    if rhello2_response: # TODO: BREAK OUT IF BAD MESSAGE AT ANY POINT
-        server_socket.sendto(rhello2_response, client_data[1])
-        print("TO CLIENT: " + rhello2_response.decode("utf-8"))
-    else:
-        # TODO: BREAK OUT
-        rhello2_response = f"RHELLO2 BADMSG BadMessage".encode("utf-8")
-        server_socket.sendto(rhello2_response, client_data[1])
-        print("TO CLIENT: " + rhello2_response.decode("utf-8"))
-
-    # Respond to RDYTOSCAN with CLRTOSCAN
-    rdytoscan_data = server_socket.recvfrom(1024)
-    rdytoscan_msg = rdytoscan_data[0].decode("utf-8")
-    """
-    # Process HELLO2 message
-    if (hello2_args[0] == "HELLO2" and len(hello2_args) == 5):
-        hello2_status = hello2_args[1]
-        hello2_id = hello2_args[2]
-        hello2_authmode = hello2_args[3]
-        hello2_authinfo = hello2_args[4]
-
-        print(hello2_id, hello2_authmode, hello2_authinfo)
-        # bypassed
-        if hello2_authinfo == "AuthTestOnly39#":
-            print("security bypassed (testing)")
-            fresh_token = tokens.create_token(hello2_id)
-            rhello2_response = f"RHELLO2 {hello2_status} {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}"
-            h2_response = "RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps".encode("utf-8")
-            server_socket.sendto(hello_response, client_data[1])
-
-        # legit login
-        elif hello2_id in id_authinfo and id_authinfo[hello2_id] == hello2_authinfo:
-            fresh_token = tokens.create_token(hello2_id)
-            print(f"{hello2_id} logged in with authmode {hello2_authmode} from {client_address}:{client_port}!")
-            rhello2_response = f"RHELLO2 {hello2_status} {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}"
-
-        # failed login
+        # RHELLO2 response to HELLO2
+        rhello2_response = get_hello2_response(hello2_args, client_address, client_port)
+        if rhello2_response: 
+            server_socket.sendto(rhello2_response, hello2_data[1])
+            print("TO CLIENT: " + rhello2_response.decode("utf-8"))
         else:
-            print("TODO")
-            pass
-            # TODO: you can't speak
-        
-        # server_socket.sendto(rdy_msg, client)
+            # TODO: Maybe incorporate to a function?
+            rhello2_response = f"RHELLO2 BADMSG BadMessage".encode("utf-8")
+            server_socket.sendto(rhello2_response, hello2_data[1])
+            print("TO CLIENT: " + rhello2_response.decode("utf-8"))
+            # TODO: for project 3, implement retries
+            continue # no retries for the password
+
+        # Respond to RDYTOSCAN with CLRTOSCAN
+        rdytoscan_data = server_socket.recvfrom(1024)
+        rdytoscan_msg = rdytoscan_data[0].decode("utf-8")
+    """
         # TODO: Confirm that the ID provided by the client matches up correctly using one of the auth lists. 
         # TODO: Generate a random string (nonce) of 8-12 characters for the AUTHTOKEN using the same AUTHSIMPLE auth mode.
         # Each client should get a different AUTHTOKEN. If the same ID is used, only the new AUTHTOKEN should work.
-        """
+    """
 
 # 1 pt - New tokens are generated for each different client
 # 1 pt - HELLO2 is parsed properly
