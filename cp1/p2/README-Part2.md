@@ -23,3 +23,6 @@ KEY Assumption about `S->C CLRTOSCAN` messages:
 + "messages must either be fixed length (yuck), or be delimited (shrug), or indicate how long they are (much better), or end by shutting down the connection. The choice is entirely yours, (but some ways are righter than others)."
 + We assume that the CLRTOSCAN messages are *bounded length* such that we don't need to write any `full-client` loops to receive the server's CLRTOSCAN messages.
 
+KEY ASSUMPTION ABOUT DISPATCH SERVER:
++ Grab server runs on port `54142` by default
++ None yet; may run on a different port
