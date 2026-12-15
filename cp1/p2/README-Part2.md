@@ -17,3 +17,9 @@ python3
 
 NOTE: Key assumption is that if the client sends a bad message or the server receives a rogue
 connection that wants to put a bad password, it prints some logging error info and quits
+
+KEY Assumption about `S->C CLRTOSCAN` messages:
++ We take from the socket programming guide: `https://docs.python.org/3/howto/sockets.html#socket-howto` 
++ "messages must either be fixed length (yuck), or be delimited (shrug), or indicate how long they are (much better), or end by shutting down the connection. The choice is entirely yours, (but some ways are righter than others)."
++ We assume that the CLRTOSCAN messages are *bounded length* such that we don't need to write any `full-client` loops to receive the server's CLRTOSCAN messages.
+
