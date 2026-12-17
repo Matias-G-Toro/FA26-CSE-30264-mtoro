@@ -38,6 +38,38 @@ def prep_rdytoscan(rhello2_msg: str):
             print(f"msg: {rhello2_args[2]}")
         return None # Bad format/message
 
+def prepare_fetching(clrtoscan_msg):
+    
+    # NOTE: Maybe decode.
+    # S->C CLRTOSCAN OK GoIrishBeatStanford 1 data/F001.dat 127.0.0.1 54000 AuthSimple
+    target_info = clrtoscan_msg.split()
+    if (len(target_info) >= 8 and target_info[0] == "CLRTOSCAN" and target_info[1] == "OK"):
+        grabserver_auth = target_info[2]
+        num_files = int(target_info[3])
+        filenames = target_info[4:4+num_files]
+
+        server_port
+        # https://docs.python.org/3/howto/sockets.html#socket-howto
+        # Now if you think about that a bit, you’ll come to realize
+        # a fundamental truth of sockets: messages must either be 
+        # fixed length (yuck), or be delimited (shrug), or indicate
+        # how long they are (much better), or end by shutting down the connection.
+        # TODO: This needs to be delimited and retry the "recv" above it for delmiters
+        authmode = filenames[-1]
+
+        
+    else:
+        # NOTE: Got an error; could not fetch
+        return None
+    pass
+
+def fetcher(filenames, host, port, token):
+    print(f"initiating cgrab to download {len(filenames)}")
+    for name in filenames:
+        # mkdir client_downloads
+        # cd client_downloads
+        os.popen(f"../cgrab {name} {host} {port} {token}")
+        # cd ../ # out of client downloads
 
 if __name__ == "__main__":
     args = parse_arguments()
@@ -72,27 +104,22 @@ if __name__ == "__main__":
 
     client_socket.sendto(rdytoscan_msg, server_address_port)
     print(f"TO SERVER: {rdytoscan_msg.decode('utf-8')}")
+    print("YOLO")
 
+    # TODO: INCOMPLETE
     # Receive CLRTOSCAN FROM SERVER
     clrtoscan_response = client_socket.recvfrom(1024)
     clrtoscan_msg = clrtoscan_response[0].decode("utf-8")
     print(f"FROM SERVER: {clrtoscan_msg}")
+
+    # TODO: if not args.nosleep:
+    #           time.sleep(random.random()*20+10)
 
     
     # Prepare 
 
     # S->C RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps
     # S->C CLRTOSCAN BADPWD BadPassword
-
-    if prepvals := prep_rdytoscan(msg_from_server):
-        crtoscan_msg, rhello2_args = prepvals
-    else:
-        # TODO - implement quitting if you are rejected
-        sys.exit(1)
-    client_socket.sendto(rdytoscan, server_address_port)
-
-    # TODO: S->C CLRTOSCAN BADPWD BadPassword
-
 
     # TODO: redo sending; on startup, send RDYTOSCAN request to the server
     # C->S RDYTOSCAN GoIrishBeatStanford OneSecondRemains

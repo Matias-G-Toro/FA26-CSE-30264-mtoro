@@ -10,54 +10,6 @@ from pathlib import Path
 import signal
 import string
 
-def handler(signum, frame):
-    print('Signal handler called with signal', signum)
-    interrupt_write.send(b'\0')
-signal.signal(signal.SIGINT, handler)
-
-class Tokens:
-    def __init__(self):
-        self.token_pool = set()
-        self.token_id_pairs = dict()
-        self.charset = string.printable.strip() 
-    def create_token(self, client_id):
-        # discard old token
-        if client_id in self.token_id_pairs:
-            self.token_pool.remove(self.token_id_pairs[client_id])
-            self.token_id_pairs.pop(client_id)
-
-        while True:
-            # 12-char ascii random
-            client_token = ''.join(random.choices(self.charset,k=12)) 
-
-            # Register the new token; retry if not unique
-            if client_token not in self.token_pool:
-                self.token_id_pairs[client_id] = client_token
-                self.token_pool.add(client_token)
-                break
-
-        return client_token
-            
-# TODO: append dictionary for authlists/auth1.csv
-def init_auth(authlist):
-    """load id-auth pairs into "auths" dict from CSV file"""
-    authlist_path = Path("authlists")
-    authlist_path /= authlist
-    auths = dict()
-    with open(str(authlist_path), "r") as authlist_file:
-        authlist_reader = csv.reader(authlist_file)
-        for row in authlist_reader:
-            if row[0][0] != '#' and (row[0] not in auths): 
-                auths[row[0]] = row[1] 
-            elif row[0] in auths:
-                print("ids must be unique",file=sys.stderr)
-                sys.exit(1)
-    return auths
-
-def init_scan(scansets):
-    """load ?scansets? into ... from JSON file?"""
-    pass
-
 def parse_arguments():
     parser = argparse.ArgumentParser(
         prog='dispatch-server',
@@ -75,10 +27,10 @@ def parse_arguments():
         help="select input csv file from ./authlists/ (default is 'auth1.csv')"
     )
     parser.add_argument("-s", "--scansets",
-        default="scan.json",
+        default="set.json",
         type=str,
         choices=os.listdir("scansets"),
-        help="select JSON file from ./scansets/ (default is 'scan.json')"
+        help="select JSON file from ./scansets/ (default is 'set.json')"
     ) 
     args = parser.parse_args()
     if args.port < 54000 or args.port > 54150:
@@ -87,48 +39,141 @@ def parse_arguments():
 
     return args
 
-# (can be a file) Response Generators
+def handler(signum, frame):
+    print("\nquiting gracefully")
+    sys.exit(0)
 
-def get_hello2_response(hello2_args: list[str], client_address: str, client_port: str) -> bytes:
+class Tokens:
+    def __init__(self):
+        self.token_pool = set()
+        self.token_id_pairs = dict()
+        self.charset = string.printable.strip() 
+    def create_token(self, client_id):
+        while True:
+            # 12-char ascii random
+            client_token = ''.join(random.choices(self.charset,k=12)) 
+            # Register the new token; retry if not unique
+            if client_token not in self.token_pool:
+                self.token_id_pairs[client_id] = client_token
+                self.token_pool.add(client_token)
+                break
+        return client_token
+    def consume_nonce(self, client_id, client_token):
+        # discard old token
+        if client_token in self.token_id_pairs:
+            self.token_pool.remove(self.token_id_pairs[client_id])
+            self.token_id_pairs.pop(client_id)
+            # provide new token
+            return self.create_token(client_id)
+        # unauthenticated
+        else:
+            print("unauthenticated login attempt for client_id")
+            return None
+            
+# TODO: append dictionary for authlists/auth1.csv
+class Authlist:
+    def __init__(self, authfile):
+        """load id-auth pairs into "auths" dict from CSV file"""
+        self.authlist_path = Path("authlists")
+        self.authlist_path /= authfile
+        self.client_auths = dict()
+        with open(str(self.authlist_path), "r") as authlist_file:
+            authlist_reader = csv.reader(authlist_file)
+            for row in authlist_reader:
+                if row[0][0] != '#' and (row[0] not in self.client_auths): 
+                    self.client_auths[row[0]] = row[1] 
+                elif row[0] in self.client_auths:
+                    print("ids must be unique",file=sys.stderr)
+                    sys.exit(1)
+
+    def login(self, client_id, authmode, authinfo, address, port):
+        """log in with a nonce"""
+        fresh_token = None
+        if authinfo == "AuthTestOnly39#":
+            print("secure client login bypassed from {address}:{port} (testing)")
+            fresh_token = tokens.create_token(client_id)
+        elif client_id in self.client_auths and self.client_auths[client_id] == authinfo:
+            print(f"{client_id} logged in with authmode {authmode} from {address}:{port}!")
+            fresh_token = tokens.create_token(client_id)
+        else: 
+            # TODO: Cryptographically secure
+            print(f"{client_id} failed to log in with authmode {hello2_authmode} from {client_address}:{client_port}")
+        return fresh_token
+
+class Scanset:
+    def __init__(self, scanfile): 
+        self.scanset_path = Path("scansets")  
+        self.scanset_path /= scanfile
+        self.secret_password = "SecretPwd"
+        self.scanlist: list[tuple] = []
+        with open(str(self.scanset_path), "r") as scanset_file:
+            scanset = json.load(scanset_file)
+            for metadata in scanset:
+                self.scanlist.append((metadata["File"], metadata["Server"], metadata["Port"], metadata["Auth"]))
+
+    def changeset(self, client_password, new_scanset_path):
+        filetype = new_scanset_path.split(".")[-1]
+        cleared = client_password == self.secret_password
+        if filetype == "json" and cleared:
+            self.scanlist.clear()
+            self.scanset_path = new_scanset_path
+            with open(str(self.scanset_path),"r") as scanset_file:
+                self.scanlist = []
+                scanset = json.load(scanset_file)
+                for metadata in scanset:
+                    datafile, server, port, auth = tuple(metadata.values())
+        elif filetype == "txt" and cleared:
+            self.scanlist.clear()
+            self.scanset_path = new_scanset_path
+            with open(str(self.scanset_path),"r") as set_file:
+                self.scanlist.clear()
+                for row in set_file:
+                    try:
+                        datafile, server, port, auth = row.split(".")
+                        self.scanlist.append((datafile,server,port,auth))
+                    except ValueError:
+                        print(f"row: {row}\nis not valid in {scanset_file}")
+    def scanset_payload(self) -> str:
+        """Flatten the scanlist into a text paylaod"""
+        return f"{len(self.scanlist)} {" ".join(" ".join(metadata) for metadata in self.scanlist)}"
+
+# HELLO2 Parser (return RHELLO2)
+def get_hello2_response(hello2_msg: list[str], client_address: str, client_port: str, tokens: Tokens, clients_authinfo: Authlist) -> bytes:
+    hello2_args = hello2_msg.split()
     if (hello2_args[0] == "HELLO2" and len(hello2_args) == 4):
         hello2_id = hello2_args[1]
         hello2_authmode = hello2_args[2]
         hello2_authinfo = hello2_args[3]
 
-        # bypassed
-        if hello2_authinfo == "AuthTestOnly39#":
-            print("1: security bypassed (testing)")
-            fresh_token = tokens.create_token(hello2_id)
-            rhello2_response = f"RHELLO2 {hello2_status} {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}"
-            # RHELLO2 OK {ID} {client_addy} {client_port} {authmode} {freshtoken}
-            return "RHELLO2 OK {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}".encode("utf-8") 
-
-        # legitimate login
-        elif hello2_id in id_authinfo and id_authinfo[hello2_id] == hello2_authinfo:
-            fresh_token = tokens.create_token(hello2_id)
-            print(f"{hello2_id} logged in with authmode {hello2_authmode} from {client_address}:{client_port}!")
-            return f"RHELLO2 OK {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}".encode("utf-8")
-
-        # failed login
-        else:
-            hello2_status = "BADPWD"
-            print(f"{hello2_id} failed to log in with authmode {hello2_authmode} from {client_address}:{client_port}")
-            return f"RHELLO2 {hello2_status} BadPassword".encode("utf-8")
-            # TODO: you can't speak
-    else: 
+        if hello2_authmode == "SIMPLE":
+            if (fresh_token := clients_authinfo.login(hello2_id, hello2_authmode, hello2_authinfo, client_address, client_port)) is not None:
+                return f"RHELLO2 OK {hello2_id} {client_address} {client_port} {hello2_authmode} {fresh_token}".encode("utf-8") 
+            else:
+                return f"RHELLO2 BADPWD BadPassword".encode("utf-8")
+    else:
         return None # Bad format
         
-        # server_socket.sendto(rdy_msg, client)
-        # TODO: Confirm that the ID provided by the client matches up correctly using one of the auth lists. 
-        # TODO: Generate a random string (nonce) of 8-12 characters for the AUTHTOKEN using the same AUTHSIMPLE auth mode.
-        # Each client should get a different AUTHTOKEN. If the same ID is used, only the new AUTHTOKEN should work.
+# RDYTOSCAN Parser (return CLRTOSCAN)
+def get_rdytoscan_response(rdytoscan_msg: list[str], client_address: str, client_port: str, tokens: Tokens, scanset: Scanset, authmode: str) -> bytes:
+    rdytoscan_args = rdytoscan_msg.split()
+    if (rdytoscan_args[0] == "RDYTOSCAN" and len(rdytoscan_args) == 3):
+        rdytoscan_id = rdytoscan_args[1]
+        rdytoscan_token = rdytoscan_args[2]
+
+        if tokens.consume_nonce(rdytoscan_id, rdytoscan_token):
+            return f"CLRTOSCAN OK {rdytoscan_id} {scanset.scanset_payload()}".encode("utf-8")
+        else:
+            return "CLROTSCAN WRONGAUTH InvalidToken".encode("utf-8")
+    else:
+        return None
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGINT, handler)
+
     args = parse_arguments()
-    id_authinfo = init_auth(args.auth)
+    clients_authinfo = Authlist(args.auth)
     tokens = Tokens()
-    # scanset = init_scan(args.scan)
-    print(f"id_authinfo (user-passwd list) made:\n\t{id_authinfo}")
+    scanset= Scanset(args.scansets)
 
     # set address and port
     server_address_port = ("127.0.0.1", args.port)
@@ -138,42 +183,46 @@ if __name__ == "__main__":
     server_socket.bind(server_address_port)
     print(f"server process binded to {server_address_port}, starting to listen")
     
+    # TODO: Wait for UDP messages on that specific port. It should wait for a while (one or two seconds) but not forever.
+    # TODO: Make a global variable of message_detected being true or not.
     # TODO: add timeout
-    # TODO: wrap everything below in loop
     while True:
-        # HELLO2 Reception & Parsing
+
+        # HELLO2 Reception 
         hello2_data = server_socket.recvfrom(1024)
         hello2_msg = hello2_data[0].decode("utf-8")
-        print("FROM CLIENT: " + hello2_msg)
-
-        hello2_args = hello2_msg.split()
         client_address, client_port = hello2_data[1]
+        print(f"FROM ({client_address}, {client_port}): " + hello2_msg)
 
-        # RHELLO2 response to HELLO2
-        rhello2_response = get_hello2_response(hello2_args, client_address, client_port)
-        if rhello2_response: 
+        # RHELLO2 Response from parsing HELLO2
+        if (rhello2_response := get_hello2_response(hello2_msg, client_address, client_port, tokens, clients_authinfo)) is None:
+            rhello2_response = f"RHELLO2 BADCMD IncorrentHello2".encode("utf-8")
             server_socket.sendto(rhello2_response, hello2_data[1])
-            print("TO CLIENT: " + rhello2_response.decode("utf-8"))
-        else:
-            # TODO: Maybe incorporate to a function?
-            rhello2_response = f"RHELLO2 BADMSG BadMessage".encode("utf-8")
-            server_socket.sendto(rhello2_response, hello2_data[1])
-            print("TO CLIENT: " + rhello2_response.decode("utf-8"))
-            # TODO: for project 3, implement retries
-            continue # no retries for the password
+            print(f"TO ({client_address}, {client_port}): " + rhello2_response.decode("utf-8"))
+            continue # TODO: for project 3, implement retries
+        server_socket.sendto(rhello2_response, hello2_data[1])
+        print("TO ({client_address}, {client_port}): " + rhello2_response.decode("utf-8"))
 
-        # Respond to RDYTOSCAN with CLRTOSCAN
+        authmode = rhello2_response.split()[5]
+
+        # RDYTOSCAN reception
         rdytoscan_data = server_socket.recvfrom(1024)
         rdytoscan_msg = rdytoscan_data[0].decode("utf-8")
-    """
-        # TODO: Confirm that the ID provided by the client matches up correctly using one of the auth lists. 
-        # TODO: Generate a random string (nonce) of 8-12 characters for the AUTHTOKEN using the same AUTHSIMPLE auth mode.
-        # Each client should get a different AUTHTOKEN. If the same ID is used, only the new AUTHTOKEN should work.
-    """
+        client_address, client_port = rdytoscan_data[1]
+        print(f"FROM ({client_address}, {client_port}): " + rdytoscan_msg)
 
-# 1 pt - New tokens are generated for each different client
-# 1 pt - HELLO2 is parsed properly
-# 1 pt - RHELLO2 is responded properly
-# 1 pt - CLRTOSCAN is parsed properly
-# 1 pt - RDYTOSCAN is responded properly
-# 1 pt - Ctrl + C has a signal handler function to close the current connection
+        # CLRTOSCAN Response from parsing RDYTOSCAN
+        if (clrtoscan_response := get_rdytoscan_response(rdytoscan_msg, client_address, client_port, tokens, scanset, authmode)) is None:
+            clrtoscan_response = f"RHELLO2 BADCMD IncorrentHello2".encode("utf-8")
+            server_socket.sendto(clrtoscan_response, rdytoscan_data[1])
+            print("TO ({client_address}, {client_port}): " + rhello2_response.decode("utf-8"))
+            continue
+        server_socket.sendto(clrtoscan_response, rdytoscan_data[1])
+        print("TO ({client_address}, {client_port}): " + rhello2_response.decode("utf-8"))
+
+# [x] 1 pt - New tokens are generated for each different client
+# [ ] 1 pt - HELLO2 is parsed properly
+# [ ] 1 pt - RHELLO2 is responded properly
+# [ ] 1 pt - CLRTOSCAN is parsed properly
+# [ ] 1 pt - RDYTOSCAN is responded properly
+# [x] 1 pt - Ctrl + C has a signal handler function to close the current connection

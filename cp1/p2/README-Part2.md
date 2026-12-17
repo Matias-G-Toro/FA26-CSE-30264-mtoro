@@ -26,3 +26,5 @@ KEY Assumption about `S->C CLRTOSCAN` messages:
 KEY ASSUMPTION ABOUT DISPATCH SERVER:
 + Grab server runs on port `54142` by default
 + None yet; may run on a different port
+
+`scansets` and `clrtoscan`. I used `clrtscan` as an *iniializiation* directory. Converted the `json` format to plaintext format, and 
