@@ -24,8 +24,9 @@ KEY Assumption about `S->C CLRTOSCAN` messages:
 + We assume that the CLRTOSCAN messages are *bounded length* such that we don't need to write any `full-client` loops to receive the server's CLRTOSCAN messages.
 
 KEY ASSUMPTION ABOUT DISPATCH SERVER:
-+ Grab server runs on port `54142` by default
++ Grab server runs on port `54000` by default (as well, yep. TCP instead of UDP so it's fine; there's a whole different header, so the servers filter each others' packets out)
 + None yet; may run on a different port
++ In the example code, the "CLRTOSCAN" functionality was implemented
 
 `scansets` and `clrtoscan`. I used `clrtscan` as an *iniializiation* directory. Converted the `json` format to plaintext format, and 
 
