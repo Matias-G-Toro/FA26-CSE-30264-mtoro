@@ -28,3 +28,6 @@ KEY ASSUMPTION ABOUT DISPATCH SERVER:
 + None yet; may run on a different port
 
 `scansets` and `clrtoscan`. I used `clrtscan` as an *iniializiation* directory. Converted the `json` format to plaintext format, and 
+
+FULL-CLIENT:
++ It calls the C client. Logging is very loud: it all goes to standard output for grading purposes

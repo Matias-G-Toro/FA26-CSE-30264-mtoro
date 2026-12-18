@@ -2,14 +2,22 @@
 import socket
 import sys
 import signal # handle Ctrl + C
+import subprocess
 import argparse
 import time
 import random
+import os
 
+# Control Flow
 def handler(signum, frame):
     print("\nquitting gracefully")
     sys.exit(0)
 
+def random_backoff(nosleep,min_secs,max_secs):
+    if not noslep:
+        time.sleep(random.random*(max_secs-min_secs)+min_secs)
+
+# Argpare
 def parse_arguments():
     parser = argparse.ArgumentParser(
         prog="full-client",
@@ -26,6 +34,7 @@ def parse_arguments():
         sys.exit(1)
     return args
 
+# Parse messages
 def prep_rdytoscan(rhello2_msg: str):
     rhello2_args = rhello2_msg.split()
     if (rhello2_args[0] == "RHELLO2" and len(rhello2_args) == 7):
@@ -63,14 +72,6 @@ def prepare_fetching(clrtoscan_msg):
         return None
     pass
 
-def fetcher(filenames, host, port, token):
-    print(f"initiating cgrab to download {len(filenames)}")
-    for name in filenames:
-        # mkdir client_downloads
-        # cd client_downloads
-        os.popen(f"../cgrab {name} {host} {port} {token}")
-        # cd ../ # out of client downloads
-
 if __name__ == "__main__":
     args = parse_arguments()
 
@@ -81,66 +82,64 @@ if __name__ == "__main__":
     # create a UDP socket at client side
     client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    invalid_client_response = True
-    # TODO: while invalid_client_response:
-    # Send HELLO2 to server
     authmode="SIMPLE"
-    hello2_msg=f"HELLO2 {args.id} {authmode} {args.authinfo}".encode("utf-8")
-    client_socket.sendto(hello2_msg, server_address_port)
-    print("TO SERVER: " + hello2_msg.decode("utf-8"))
 
-    # Receive RHELLO2 from server TODO (if all goes well)
-    rhello2_response = client_socket.recvfrom(1024)
-    rhello2_msg = rhello2_response[0].decode("utf-8")
-    print("FROM SERVER: " + rhello2_msg)
+    invalid_client_response = True
+    while invalid_client_response:
+        # Send HELLO2 to server
+        hello2_msg=f"HELLO2 {args.id} {authmode} {args.authinfo}".encode("utf-8")
+        client_socket.sendto(hello2_msg, server_address_port)
+        print("TO SERVER: " + hello2_msg.decode("utf-8"))
 
-    # Prepare & send RDYTOSCAN to server TODO (if all goes well)
-    if rdy_vals := prep_rdytoscan(rhello2_msg):
-        rdytoscan_msg, rdy_vals = rdy_vals
-    else:
-        sys.exit(0)
-        # TODO: Keep looping and retrying. Log errors. Maybe
-        # move the logging out of the function.
+        # Receive RHELLO2 from server TODO (if all goes well)
+        rhello2_response = client_socket.recvfrom(1024)
+        rhello2_msg = rhello2_response[0].decode("utf-8")
+        print("FROM SERVER: " + rhello2_msg)
 
-    client_socket.sendto(rdytoscan_msg, server_address_port)
-    print(f"TO SERVER: {rdytoscan_msg.decode('utf-8')}")
-    print("YOLO")
+        # Prepare & send RDYTOSCAN to server TODO (if all goes well)
+        if rdy_vals := prep_rdytoscan(rhello2_msg):
+            rdytoscan_msg, rdy_vals = rdy_vals
+        else:
+            sys.exit(0)
+            # TODO: Keep looping and retrying. Log errors. Maybe
+            # move the logging out of the function.
 
-    # TODO: INCOMPLETE
-    # Receive CLRTOSCAN FROM SERVER
-    clrtoscan_response = client_socket.recvfrom(1024)
-    clrtoscan_msg = clrtoscan_response[0].decode("utf-8")
-    print(f"FROM SERVER: {clrtoscan_msg}")
+        client_socket.sendto(rdytoscan_msg, server_address_port)
+        print(f"TO SERVER: {rdytoscan_msg.decode('utf-8')}")
 
-    # TODO: if not args.nosleep:
-    #           time.sleep(random.random()*20+10)
+        # Receive CLRTOSCAN FROM SERVER
+        clrtoscan_response = client_socket.recvfrom(1024)
+        clrtoscan_msg = clrtoscan_response[0].decode("utf-8")
+        print(f"FROM SERVER: {clrtoscan_msg}")
+        
+        # Download files
+        # CLRTOSCAN OK GoIrishBeatStanford 1 data/F001.dat 127.0.0.1 54000 AuthSimple
+        clrtoscan_args = clrtoscan_msg.split()
+        if clrtoscan_args[0] == "CLRTOSCAN" and clrtoscan_args[1] == "OK":
+            file_count = int(clrtoscan_args[3])
+            print(f"======== downloading {file_count} files... ========")
+            for i in range(file_count):
+                filename, grabserver_name, grabsever_port, auth_token = clrtoscan_args[4*(i+1):4*(i+2)]
+                grab_client_command = f"./cgrab {filename} {grabserver_name} {grabsever_port} {auth_token}"
+                print(grab_client_command)
+                with os.popen(grab_client_command) as cgrab_logs:
+                    for line in cgrab_logs:
+                        print(line,end="")
+        else:
+            random_backoff(args.nosleep,min_secs=10,max_secs=30)
+            continue
+        invalid_client_response = False # stops the loop
 
-    
-    # Prepare 
-
-    # S->C RHELLO2 OK GoIrishBeatStanford 127.0.0.1 32829 SIMPLE TheFoxJumps
-    # S->C CLRTOSCAN BADPWD BadPassword
-
-    # TODO: redo sending; on startup, send RDYTOSCAN request to the server
-    # C->S RDYTOSCAN GoIrishBeatStanford OneSecondRemains
-    # C->S RDYTOSCAN GoIrishBeatStanford TheFoxJumps
-
-
-
-# If successfully authenticated, it should send a RDYTOSCAN request to the server.
-
-# If a CLRTOSCAN message is successfully received, it should use your code from Part 1 to fetch all of the files.
-
-# It should pause for somewhere between ten to thirty seconds and then repeat the process. We will swap this out in Part 3.
-
-# You may wish to add a --nosleep flag that disables this option.
-# You should gracefully catch and handle Control-C.
+# [ ] If successfully authenticated, it should send a RDYTOSCAN request to the server.
+# [ ] If a CLRTOSCAN message is successfully received, it should use your code from Part 1 to fetch all of the files.
+# [ ] It should pause for somewhere between ten to thirty seconds and then repeat the process. We will swap this out in Part 3.
+# [x] You may wish to add a --nosleep flag that disables this option.
+# [x] You should gracefully catch and handle Control-C.
 
 # It is up to you if this is a change to your C client or a new piece of wrapper code (Python, shell scripting, etc.).
 
-# 1 pt - Properly runs on the CSE student machine
-# 1 pt - Properly catches Control-C and exits gracefully
-# 1 pt - Properly sleeps as part of the loop
-# 4 pt - Properly loops and underlying client fetches all relevant files (set1, set3, set5)
-# Ideally sets via change-set but also OK if selected on server launch
-
+# [ ] 1 pt - Properly runs on the CSE student machine
+# [ ] 1 pt - Properly catches Control-C and exits gracefully
+# [x] 1 pt - Properly sleeps as part of the loop
+# [ ] 4 pt - Properly loops and underlying client fetches all relevant files (set1, set3, set5)
+# [ ] Ideally sets via change-set but also OK if selected on server launch

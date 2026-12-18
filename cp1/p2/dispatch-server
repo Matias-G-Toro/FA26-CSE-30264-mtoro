@@ -242,7 +242,7 @@ if __name__ == "__main__":
         server_socket.sendto(clrtoscan_response, rdytoscan_data[1])
         print(f"TO ({client_address}, {client_port}): " + clrtoscan_response.decode("utf-8"))
 
-# [ ] 1 pt - New tokens are generated for each different client
+# [x] 1 pt - New tokens are generated for each different client
 # [x] 1 pt - HELLO2 is parsed properly
 # [x] 1 pt - RHELLO2 is responded properly
 # [x] 1 pt - CLRTOSCAN is parsed properly
