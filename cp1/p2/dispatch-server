@@ -194,7 +194,9 @@ if __name__ == "__main__":
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     server_socket.bind(server_address_port)
-    print(f"server process binded to {server_address_port}, starting to listen")
+    print(f"server process binded to {server_address_port}")
+    print(f"scanset initialized to:\n{scanset.get_payload(pretty=True)}",end='')
+    print("starting to listen...")
     
     # TODO: Wait for UDP messages on that specific port. It should wait for a while (one or two seconds) but not forever.
     # TODO: Make a global variable of message_detected being true or not.
