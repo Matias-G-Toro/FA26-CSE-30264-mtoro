@@ -137,7 +137,7 @@ class Scanset:
                 self.scanlist.clear()
                 for row in set_file:
                     try:
-                        datafile, server, port, auth = row.split(".")
+                        datafile, server, port, auth = row.split()
                         self.scanlist.append((datafile,server,port,auth))
                     except ValueError:
                         print(f"row: {row}\nis not valid in {scanset_file}")
@@ -169,7 +169,7 @@ def get_rdytoscan_response(rdytoscan_msg: list[str], client_address: str, client
         rdytoscan_token = rdytoscan_args[2]
 
         if tokens.consume_nonce(rdytoscan_id, rdytoscan_token):
-            return f"CLRTOSCAN OK {rdytoscan_id} {scanset.scanset_payload()}".encode("utf-8")
+            return f"CLRTOSCAN OK {rdytoscan_id} {scanset.get_payload()}".encode("utf-8")
         else:
             return "CLROTSCAN WRONGAUTH InvalidToken".encode("utf-8")
     else:
