@@ -49,9 +49,9 @@ def get_full_scanset_name(fullname):
     # can be updated
     name = fullname.split("/")[-1]
     if name in os.listdir("scansets"):
-        name = name + Path("scansets") if len(name) < len(fullname) else name
-    elif name in os.listdir("authlists"):
-        name = name + Path("authlists") if len(name) < len(fullname) else nam
+        name = Path("scansets") / name if len(name.split()) <= 1 else name
+    elif name in os.listdir("clrtoscan"):
+        name = Path("clrtoscan") / name if len(name.split()) <= 1 else name
     else:
         name = None
     return name
@@ -63,10 +63,11 @@ if __name__ == "__main__":
     client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     if (scanset_file := get_full_scanset_name(args.scanset)) is not None:
-        changeset_msg = f"CHANGESET {changeset_password} {args.scanset}"
-        print(changeset_msg)
+        changeset_msg = f"CHANGESET {changeset_password} {scanset_file}".encode("utf-8")
+        client_socket.sendto(changeset_msg, server_address_port)
+        print(changeset_msg.decode("utf-8"))
     else:
-        print("Invalid File! Must be in ./scansets/ or ./authlists/")
+        print("Invalid File! Must be in ./scansets/ or ./clrtoscan/")
         sys.exit(1)
 
 # Control Flow
