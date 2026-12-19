@@ -14,8 +14,8 @@ def handler(signum, frame):
     sys.exit(0)
 
 def random_backoff(nosleep,min_secs,max_secs):
-    if not noslep:
-        time.sleep(random.random*(max_secs-min_secs)+min_secs)
+    if not nosleep:
+        time.sleep(random.random()*(max_secs-min_secs)+min_secs)
 
 # Argpare
 def parse_arguments():
@@ -84,8 +84,7 @@ if __name__ == "__main__":
 
     authmode="SIMPLE"
 
-    invalid_client_response = True
-    while invalid_client_response:
+    while True:
         # Send HELLO2 to server
         hello2_msg=f"HELLO2 {args.id} {authmode} {args.authinfo}".encode("utf-8")
         client_socket.sendto(hello2_msg, server_address_port)
@@ -126,20 +125,5 @@ if __name__ == "__main__":
                     for line in cgrab_logs:
                         print(line,end="")
         else:
-            random_backoff(args.nosleep,min_secs=10,max_secs=30)
-            continue
-        invalid_client_response = False # stops the loop
-
-# [ ] If successfully authenticated, it should send a RDYTOSCAN request to the server.
-# [ ] If a CLRTOSCAN message is successfully received, it should use your code from Part 1 to fetch all of the files.
-# [ ] It should pause for somewhere between ten to thirty seconds and then repeat the process. We will swap this out in Part 3.
-# [x] You may wish to add a --nosleep flag that disables this option.
-# [x] You should gracefully catch and handle Control-C.
-
-# It is up to you if this is a change to your C client or a new piece of wrapper code (Python, shell scripting, etc.).
-
-# [ ] 1 pt - Properly runs on the CSE student machine
-# [ ] 1 pt - Properly catches Control-C and exits gracefully
-# [x] 1 pt - Properly sleeps as part of the loop
-# [ ] 4 pt - Properly loops and underlying client fetches all relevant files (set1, set3, set5)
-# [ ] Ideally sets via change-set but also OK if selected on server launch
+            print("Bad CLRTOSCAN message")
+        random_backoff(args.nosleep,min_secs=10,max_secs=30)
