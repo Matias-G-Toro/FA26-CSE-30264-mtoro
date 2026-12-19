@@ -32,3 +32,7 @@ KEY ASSUMPTION ABOUT DISPATCH SERVER:
 
 FULL-CLIENT:
 + It calls the C client. Logging is very loud: it all goes to standard output for grading purposes
+
+CHANGESET:
++ Brings in text and json files from *both* clrtoscan and scansets, respectively
+
