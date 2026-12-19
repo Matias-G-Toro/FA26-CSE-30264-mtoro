@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+import socket
+import sys
+import signal # handle Ctrl + C
+import subprocess
+import argparse
+import time
+import random
+import os
+from pathlib import Path
 
 # 2 pts - Proper authentication, properly switches a set of files (set1 to set3)
 # 1 pt - Denies if the password is incorrect
@@ -8,3 +17,58 @@
 
 # Take in the server name, port number, and new set name. Send it via the secret mechanism.
 
+
+# Argpare
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        prog="change-set",
+        description="Tell the dispatch server."
+    )
+    parser.add_argument("--host",
+        default="127.0.0.1",
+        help="dispatch server IPv4 address or hostname (grab server called automatically, default localhost)"
+    )
+    parser.add_argument("--port",
+        default="54000",
+        type=int,
+        help="dispatch server port (default 54000)"
+    )
+    parser.add_argument("--scanset",
+        default="set.json",
+        choices=os.listdir("scansets")+os.listdir("clrtoscan"),
+        help="reset dispatch server metadata file that is server to clien for downloading (default ./scansets/set.json)"
+    )
+    args = parser.parse_args()
+    if args.port < 54000 or args.port > 54150:
+        print("port must be between 54000 and 541450!", file = sys.stderr)
+        sys.exit(1)
+    return args
+
+def get_full_scanset_name(fullname):
+    # Re-check if files are in their folders because the folders
+    # can be updated
+    name = fullname.split("/")[-1]
+    if name in os.listdir("scansets"):
+        name = name + Path("scansets") if len(name) < len(fullname) else name
+    elif name in os.listdir("authlists"):
+        name = name + Path("authlists") if len(name) < len(fullname) else nam
+    else:
+        name = None
+    return name
+
+if __name__ == "__main__":
+    changeset_password = "SecretPwd" # TODO: securely later
+    args = parse_arguments()
+    server_address_port = (args.host, args.port)
+    client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    if (scanset_file := get_full_scanset_name(args.scanset)) is not None:
+        changeset_msg = f"CHANGESET {changeset_password} {args.scanset}"
+        print(changeset_msg)
+    else:
+        print("Invalid File! Must be in ./scansets/ or ./authlists/")
+        sys.exit(1)
+
+# Control Flow
+# Parse messages
+# server name, port number, and new set name
