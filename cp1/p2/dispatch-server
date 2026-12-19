@@ -26,7 +26,7 @@ def parse_arguments():
         choices=os.listdir("authlists"),
         help="select input csv file from ./authlists/ (default is 'auth1.csv')"
     )
-    parser.add_argument("-s", "--scansets",
+    parser.add_argument("-s", "--scanset",
         default="set.json",
         type=str,
         choices=os.listdir("scansets"),
@@ -98,7 +98,7 @@ class Authlist:
         """log in with a nonce"""
         fresh_token = None
         if authinfo == "AuthTestOnly39#":
-            print("secure client login bypassed from {address}:{port} (testing)")
+            print(f"secure client login bypassed from {address}:{port} (testing)")
             fresh_token = tokens.create_token(client_id)
         elif client_id in self.client_auths and self.client_auths[client_id] == authinfo:
             print(f"{client_id} logged in with authmode {authmode} from {address}:{port}!")
@@ -186,7 +186,7 @@ if __name__ == "__main__":
     args = parse_arguments()
     clients_authinfo = Authlist(args.auth)
     tokens = Tokens()
-    scanset = Scanset(args.scansets)
+    scanset = Scanset(args.scanset)
 
     # set address and port
     server_address_port = ("127.0.0.1", args.port)
@@ -195,7 +195,7 @@ if __name__ == "__main__":
 
     server_socket.bind(server_address_port)
     print(f"server process binded to {server_address_port}")
-    print(f"scanset initialized to:\n{scanset.get_payload(pretty=True)}",end='')
+    print(f"from {args.scanset} scanset initialized to:\n{scanset.get_payload(pretty=True)}",end='')
     print("starting to listen...")
     
     # TODO: Wait for UDP messages on that specific port. It should wait for a while (one or two seconds) but not forever.
