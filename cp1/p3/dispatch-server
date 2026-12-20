@@ -199,7 +199,7 @@ if __name__ == "__main__":
     scanset = Scanset(args.scanset)
 
     # set address and port
-    server_address_port = ("127.0.0.1", args.port)
+    server_address_port = ("", args.port)
     # create a UDP socket at server side
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
