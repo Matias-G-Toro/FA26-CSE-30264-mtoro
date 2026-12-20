@@ -35,7 +35,7 @@ def parse_arguments():
     )
     parser.add_argument("--scanset",
         default="set.json",
-        choices=os.listdir("scansets")+os.listdir("clrtoscan"),
+        choices=os.listdir("scansets")+os.listdir("clrtoscan")+list(map(lambda name: "scansets/"+name, os.listdir("scansets")))+list(map(lambda name: "clrtoscan/"+name, os.listdir("clrtoscan"))),
         help="reset dispatch server metadata file that is server to clien for downloading (default ./scansets/set.json)"
     )
     args = parser.parse_args()
