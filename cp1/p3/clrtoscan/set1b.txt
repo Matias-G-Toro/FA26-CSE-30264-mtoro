@@ -1,1 +1,0 @@
-FB001.dat 127.0.0.1 54142 BinaryFilePNG
