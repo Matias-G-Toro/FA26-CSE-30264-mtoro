@@ -36,3 +36,6 @@ FULL-CLIENT:
 CHANGESET:
 + Brings in text and json files from *both* clrtoscan and scansets, respectively
 
+DISPATCH-SERVER UNLIMITED WAITING:
++ NOTE: this requirement is *not* filled (lsoing whichever assigned points may come with it)
++ The rubric has this requiremnt for the dispatch server: Wait for UDP messages on that specific port. It should wait for a while (one or two seconds) but not forever.
