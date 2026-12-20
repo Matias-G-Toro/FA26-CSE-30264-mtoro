@@ -119,6 +119,7 @@ class Scanset:
         self.scanset_path /= scanfile
         self.secret_password = "SecretPwd" # NOTE: Can be secured for later
         self.scanlist: list[tuple] = []
+        self.scanlist_subset: list[tuple] = []
         with open(str(self.scanset_path), "r") as scanset_file:
             scanset = json.load(scanset_file)
             for metadata in scanset:
@@ -152,8 +153,10 @@ class Scanset:
 
     def get_payload(self,pretty=False,maxfiles=1000) -> str:
         """Flatten the scanlist into a text payload"""
+        self.scanlist_subset = self.scanlist[:maxfiles]
+        random.shuffle(self.scanlist_subset)
         if not pretty: # flattened
-            return f"{len(self.scanlist)} {" ".join(" ".join(metadata) for metadata in self.scanlist)}"
+            return f"{len(self.scanlist_subset)} {" ".join(" ".join(metadata) for metadata in self.scanlist_subset)}"
         else:
             return f"{len(self.scanlist)} file{"" if len(self.scanlist)==1 else 's'}{':\n' if len(self.scanlist) > 0 else ''}{"\n".join(" ".join(metadata) for metadata in self.scanlist)}\n"
 
