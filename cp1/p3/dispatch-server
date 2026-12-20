@@ -137,6 +137,8 @@ class Scanset:
             with open(str(self.scanset_path),"r") as set_file:
                 self.scanlist.clear()
                 for row in set_file:
+                    if row[0] == "#": # ignore comment rows
+                        continue
                     try:
                         datafile, server, port, auth = row.split()
                         self.scanlist.append((datafile,server,port,auth))

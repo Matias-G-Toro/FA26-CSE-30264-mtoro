@@ -28,12 +28,12 @@ def parse_arguments():
         default="127.0.0.1",
         help="dispatch server IPv4 address or hostname (grab server called automatically, default localhost)"
     )
-    parser.add_argument("--port",
+    parser.add_argument("--port","-p",
         default="54000",
         type=int,
         help="dispatch server port (default 54000)"
     )
-    parser.add_argument("--scanset",
+    parser.add_argument("--scanset", "-s",
         default="set.json",
         choices=os.listdir("scansets")+os.listdir("clrtoscan")+list(map(lambda name: "scansets/"+name, os.listdir("scansets")))+list(map(lambda name: "clrtoscan/"+name, os.listdir("clrtoscan"))),
         help="reset dispatch server metadata file that is server to clien for downloading (default ./scansets/set.json)"
