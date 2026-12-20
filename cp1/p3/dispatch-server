@@ -32,6 +32,11 @@ def parse_arguments():
         choices=os.listdir("scansets"),
         help="select JSON file from ./scansets/ (default is 'set.json')"
     ) 
+    parser.add_argument("-m", "--maxfiles",
+        default=1000,
+        type=int,
+        help="server gives no more than N files to any client per CLRTOSCAN response"
+    )
     args = parser.parse_args()
     if args.port < 54000 or args.port > 54150:
         print("port must be between 54000 and 54150!", file=sys.stderr)
@@ -145,7 +150,7 @@ class Scanset:
                     except ValueError:
                         print(f"row: {row}\nis not valid in {set_file}")
 
-    def get_payload(self,pretty=False) -> str:
+    def get_payload(self,pretty=False,maxfiles=1000) -> str:
         """Flatten the scanlist into a text payload"""
         if not pretty: # flattened
             return f"{len(self.scanlist)} {" ".join(" ".join(metadata) for metadata in self.scanlist)}"
@@ -197,13 +202,9 @@ if __name__ == "__main__":
 
     server_socket.bind(server_address_port)
     print(f"server process binded to {server_address_port}")
-    print(f"from {args.scanset} scanset initialized to:\n{scanset.get_payload(pretty=True)}",end='')
+    print(f"from {args.scanset} full scanset initialized to (payloads will be a randomly arranged subset of size at most maxfiles):\n{scanset.get_payload(pretty=True)}",end='')
     print("starting to listen...")
     
-    # TODO: Wait for UDP messages on that specific port. It should wait for a while (one or two seconds) but not forever.
-    # TODO: Make a global variable of message_detected being true or not.
-    # TODO: add timeout
-
     while True:
 
         # HELLO2 (or CHANGESET) Reception 
@@ -261,7 +262,6 @@ if __name__ == "__main__":
         print(f"FROM ({client_address}, {client_port}): " + rdytoscan_msg)
 
         # Handle CHANGESET if it appears
-        # TODO: for cp1-part3, add a flag that will actually hop you to here if another client tries to send a changeset in between all these messages.
         if hello2_msg.split()[0] == "CHANGESET":
             try:
                 changeset_password = hello2_msg.split()[1]
@@ -283,7 +283,7 @@ if __name__ == "__main__":
             continue
 
         # CLRTOSCAN Response from parsing RDYTOSCAN
-        if (clrtoscan_response := get_rdytoscan_response(rdytoscan_msg, client_address, client_port, tokens, scanset, authmode)) is None:
+        if (clrtoscan_response := get_rdytoscan_response(args, rdytoscan_msg, client_address, client_port, tokens, scanset, authmode)) is None:
             clrtoscan_response = f"RHELLO2 BADCMD IncorrentHello2".encode("utf-8")
             server_socket.sendto(clrtoscan_response, rdytoscan_data[1])
             print(f"TO ({client_address}, {client_port}): " + clrtoscan_response.decode("utf-8"))
