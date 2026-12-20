@@ -1,0 +1,11 @@
+# Unknown file
+F004.dat 129.74.152.141 54142 BooSparty!
+# Bad authorization
+FB003.dat 129.74.152.141 54142 BinaryOwls
+F100.dat 129.74.152.141 54142 BooOwls
+# Comments in the mix
+F002.dat 129.74.152.141 54142 AFE4c3982a
+FB001.dat 129.74.152.141 54142 BinaryFilePNG
+F001.dat 129.74.152.141 54142 AuthSimple
+FB002.dat 129.74.152.141 54142 BinaryFileTwo
+F003.dat 129.74.152.141 54142 BooBadgers
