@@ -174,14 +174,14 @@ def get_hello2_response(hello2_msg: list[str], client_address: str, client_port:
         return None # Bad format
         
 # RDYTOSCAN Parser (return CLRTOSCAN)
-def get_rdytoscan_response(rdytoscan_msg: list[str], client_address: str, client_port: str, tokens: Tokens, scanset: Scanset, authmode: str) -> bytes:
+def get_rdytoscan_response(args, rdytoscan_msg: list[str], client_address: str, client_port: str, tokens: Tokens, scanset: Scanset, authmode: str) -> bytes:
     rdytoscan_args = rdytoscan_msg.split()
     if (rdytoscan_args[0] == "RDYTOSCAN" and len(rdytoscan_args) == 3):
         rdytoscan_id = rdytoscan_args[1]
         rdytoscan_token = rdytoscan_args[2]
 
         if tokens.consume_nonce(rdytoscan_id, rdytoscan_token):
-            return f"CLRTOSCAN OK {rdytoscan_id} {scanset.get_payload()}".encode("utf-8")
+            return f"CLRTOSCAN OK {rdytoscan_id} {scanset.get_payload(pretty=False,maxfiles=args.maxfiles)}".encode("utf-8")
         else:
             return "CLROTSCAN WRONGAUTH InvalidToken".encode("utf-8")
     else:
