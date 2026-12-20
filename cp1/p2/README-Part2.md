@@ -1,4 +1,5 @@
 Instructions:
++ The latest `cp1-part2 SUBMISSION` was the final submission. Caught a final pair of bugs when starting `cp1-part3`
 + The procedures to execute and test this submission are in `TESTING.md`. Please read that file for testing.
 
 KEY Assumption about `S->C CLRTOSCAN` messages:
