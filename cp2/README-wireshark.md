@@ -1,3 +1,52 @@
+# Observations
+
+Filenames:
++ `Capture-Claude.pcap`
++ `Capture-Speedtest-T1.pcap`
++ `Capture-Speedtest-T2.pcap`
++ `Capture-Speedtest-T3.pcap`
+
+## Top 2 IP addresses from Statistics --> IPv4 Statistics --> Source and Destination Addresses on WireShark
+
+Generated with `https://www.tablesgenerator.com/markdown_tables`
+
+`Capture-Speedtest-T1.pcap`
+
+| Source IPv4 Address | Count  | Share of all packets this is the source for |
+|---------------------|--------|---------------------------------------------|
+| 192.168.68.77       | 125229 | 46.94%                                      |
+| 199.27.249.234      | 52036  | 19.51%                                      |
+
+| Destination IPv4 Address | Count  | Share of all packets this is the source for |
+|--------------------------|--------|---------------------------------------------|
+| 192.168.68.77            | 141510 | 53.05%                                      |
+| 199.27.249.234           | 104106 | 39.03%                                      |
+
+`Capture-Speedtest-T2.pcap`
+
+| Source IPv4 Address | Count  | Share of all packets this is the source for |
+|---------------------|--------|---------------------------------------------|
+| 187.14.235.45       | 161413 | 51.73%                                      |
+| 192.168.68.77       | 150422 | 48.21%                                      |
+
+| Destination IPv4 Address | Count   | Share of all packets this is the source for |
+|--------------------------|---------|---------------------------------------------|
+| 192.168.68.77            | 161540  | 51.77%                                      |
+| 187.14.235.45            | 150323  | 48.18%                                      |
+
+`Capture-Speedtest-T3.pcap`
+
+| Source IPv4 Address | Count  | Share of all packets this is the source for |
+|---------------------|--------|---------------------------------------------|
+| 192.168.68.67       | 121051 | 53.84%                                      |
+| 199.27.249.234      | 44323  | 19.71%                                      |
+
+| Source IPv4 Address | Count  | Share of all packets this is the source for |
+|---------------------|--------|---------------------------------------------|
+| 192.168.68.67       | 103271 | 46.13%                                      |
+| 199.27.249.234      | 92473  | 41.13%                                      |
+
+
 # Question 1: What is the likely IP address of the laptop for each trace?
 + What evidence leads you to believe that? For instance, if you know that a Speedtest was being run, is it likely to move significant amounts of data or only a little bit of data. What is the menu item in Wireshark that lets you look from a flow-wise perspective?
 
@@ -5,6 +54,7 @@
 # Question 2: Which of the two files do not use a VPN and which file uses a VPN?
 + What evidence leads you to believe that?
 + Think about what is encrypted versus what is visible.
+
 
 # Question 3: Are there any ARP packets present?
 + Pick one trace that has at least three ARP packets that is not Professor Striegel's laptop. Identify three MAC addresses and the likely IP address for that device if possible.
