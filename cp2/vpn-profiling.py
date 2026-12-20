@@ -1,7 +1,26 @@
 #!/usr/bin/env python3
 from scapy.all import *
 import sys
-from scapy.all import *
+import argparse
+# TODO: Maybe get fancy with "IPv4 address"
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        prog='vpn-profiling',
+        description='analyze pcap statistics'
+    )
+    parser.add_arguments('--dst', '-s',
+        help='source IP address'
+    )
+    parser.add_arguments('--src', '-d',
+        help='destination IP address'
+    )
+    parser.add_arguments('--prt', '-p',
+        help='destination port'
+    )
+    args = parser.parse_args()
+    return args
+
 server_to_client, client_to_server = 0,0
 client_addr,server_addr = "10.33.154.65", "129.74.152.86"
 for pkt in scapy.utils.PcapReader("./Cap-HW5.pcap"):

@@ -121,8 +121,9 @@ Yes: (almost definitely)
 + What is the primary DNS server being queried? Is it the AP / router? How do you know?
 
 `Capture-Speedtest-T1.pcap`
-+ Queries an `A` rec
++ Queries an `A` record from "..."
 
 # Question 6: Identify which trace is which (6 GHz, 2.4 GHz, VPN).
 + Is it possible to directly know from the Wireshark trace if a Wi-Fi link is 6 GHz or 2.4 GHz)? What might you expect for the 6 GHz link versus the 2.4 GHz link in terms of speed? Your answer could be that it is hard to know but you should justify it.
 
+With RTT it's hard to konw. Maybe we can look at like, max burst rate and see if there's a correlation? This is like, teh mast times it's send a second or any spike
