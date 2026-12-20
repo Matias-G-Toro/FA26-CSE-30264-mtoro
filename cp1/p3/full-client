@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+import socket
+import sys
+import signal # handle Ctrl + C
+import subprocess
+import argparse
+import time
+import random
+import os
+
+# Control Flow
+def handler(signum, frame):
+    print("\nquitting gracefully")
+    sys.exit(0)
+
+def random_backoff(nosleep,min_secs,max_secs):
+    if not nosleep:
+        time.sleep(random.random()*(max_secs-min_secs)+min_secs)
+
+# Argpare
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        prog="full-client",
+        description="Authenticate yourself with the server to download all files using."
+    )
+    parser.add_argument("host", help="dispatch server IPv4 address or hostname (grab server called automatically, default localhost)")
+    parser.add_argument("port", type=int, help="dispatch server port (default 54000)")
+    parser.add_argument("id", help="Client ID. The \"username\" the server recognizes you as.")
+    parser.add_argument("authinfo", nargs = "?", default = "AuthTestOnly39", help="Client Password. By default, bypass password security! If not, you'll be checkd against the server's ID-AUTHINFO \"database\" (JSON file)")
+    parser.add_argument('--nosleep', default=False, type=bool, help="Pause between 10-30 seconds between retrying the connection/authentication flow to the server (default True)")
+    args = parser.parse_args()
+    if args.port < 54000 or args.port > 54150:
+        print("port must be between 54000 and 541450!", file = sys.stderr)
+        sys.exit(1)
+    return args
+
+# Parse messages
+def prep_rdytoscan(rhello2_msg: str):
+    rhello2_args = rhello2_msg.split()
+    if (rhello2_args[0] == "RHELLO2" and len(rhello2_args) == 7):
+        response_id = rhello2_args[2]
+        response_token = rhello2_args[6]
+        return f"RDYTOSCAN {response_id} {response_token}".encode("utf-8"), rhello2_args
+    else:
+        if len(rhello2_args) == 3:
+            print(f"response-status: {rhello2_args[1]}")
+            print(f"msg: {rhello2_args[2]}")
+        return None # Bad format/message
+
+def prepare_fetching(clrtoscan_msg):
+    
+    # NOTE: Maybe decode.
+    # S->C CLRTOSCAN OK GoIrishBeatStanford 1 data/F001.dat 127.0.0.1 54000 AuthSimple
+    target_info = clrtoscan_msg.split()
+    if (len(target_info) >= 8 and target_info[0] == "CLRTOSCAN" and target_info[1] == "OK"):
+        grabserver_auth = target_info[2]
+        num_files = int(target_info[3])
+        filenames = target_info[4:4+num_files]
+
+        server_port
+        # https://docs.python.org/3/howto/sockets.html#socket-howto
+        # Now if you think about that a bit, you’ll come to realize
+        # a fundamental truth of sockets: messages must either be 
+        # fixed length (yuck), or be delimited (shrug), or indicate
+        # how long they are (much better), or end by shutting down the connection.
+        # TODO: This needs to be delimited and retry the "recv" above it for delmiters
+        authmode = filenames[-1]
+
+        
+    else:
+        # NOTE: Got an error; could not fetch
+        return None
+    pass
+
+if __name__ == "__main__":
+    args = parse_arguments()
+
+    # Allow graceful killing of loop
+    signal.signal(signal.SIGINT, handler)
+
+    server_address_port = (args.host, args.port) 
+    # create a UDP socket at client side
+    client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    authmode="SIMPLE"
+
+    while True:
+        # Send HELLO2 to server
+        hello2_msg=f"HELLO2 {args.id} {authmode} {args.authinfo}".encode("utf-8")
+        client_socket.sendto(hello2_msg, server_address_port)
+        print("TO SERVER: " + hello2_msg.decode("utf-8"))
+
+        # Receive RHELLO2 from server TODO (if all goes well)
+        rhello2_response = client_socket.recvfrom(1024)
+        rhello2_msg = rhello2_response[0].decode("utf-8")
+        print("FROM SERVER: " + rhello2_msg)
+
+        # Prepare & send RDYTOSCAN to server TODO (if all goes well)
+        if rdy_vals := prep_rdytoscan(rhello2_msg):
+            rdytoscan_msg, rdy_vals = rdy_vals
+        else:
+            sys.exit(0)
+            # TODO: Keep looping and retrying. Log errors. Maybe
+            # move the logging out of the function.
+
+        client_socket.sendto(rdytoscan_msg, server_address_port)
+        print(f"TO SERVER: {rdytoscan_msg.decode('utf-8')}")
+
+        # Receive CLRTOSCAN FROM SERVER
+        clrtoscan_response = client_socket.recvfrom(1024)
+        clrtoscan_msg = clrtoscan_response[0].decode("utf-8")
+        print(f"FROM SERVER: {clrtoscan_msg}")
+        
+        # Download files
+        # CLRTOSCAN OK GoIrishBeatStanford 1 data/F001.dat 127.0.0.1 54000 AuthSimple
+        clrtoscan_args = clrtoscan_msg.split()
+        if clrtoscan_args[0] == "CLRTOSCAN" and clrtoscan_args[1] == "OK":
+            file_count = int(clrtoscan_args[3])
+            print(f"======== downloading {file_count} files... ========")
+            for i in range(file_count):
+                filename, grabserver_name, grabsever_port, auth_token = clrtoscan_args[4*(i+1):4*(i+2)]
+                grab_client_command = f"./cgrab {filename} {grabserver_name} {grabsever_port} {auth_token}"
+                print(grab_client_command)
+                with os.popen(grab_client_command) as cgrab_logs:
+                    for line in cgrab_logs:
+                        print(line,end="")
+        else:
+            print("Bad CLRTOSCAN message")
+        random_backoff(args.nosleep,min_secs=10,max_secs=30)
