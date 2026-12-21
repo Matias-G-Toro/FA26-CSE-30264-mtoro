@@ -2,7 +2,7 @@
 from scapy.all import *
 import sys
 import argparse
-from collections import Counter # For median, because there's only 2**8 different flag combos
+import scipy # efficient median instead of doing a freq array
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
@@ -15,11 +15,19 @@ def parse_arguments():
     parser.add_argument('--src', '-d',
         help='destination IP address'
     )
-    parser.add_argument('--dport', '-p',
+    parser.add_argument('--prt', '-p',
         help='destination port'
     )
     args = parser.parse_args()
     return args
+
+def count_flags(flags: int) -> int:
+    # We found that 194 is the highest integer "flags" value from testing", so we
+    # go from 1<<0 to 1<<0
+    count = 0
+    for i in range(8):
+        count += (flags&(1<<i)) != 0
+    return count 
 
 args = parse_arguments()
 
@@ -30,17 +38,31 @@ for pcap in "Capture-Speedtest-T1.pcap", "Capture-Speedtest-T3.pcap":
     fin = 0 # 1<<0
     with_flags = 0 # flags != 0
     total_flags = 0 # counting flags function!
-    flaq_freqs = dict() # Has an O(2**8 worst case)! getting median function (for fixed set of stuff)!
-
+    flag_hist = [] # for median
+    total_packets = 0 
 
     for pkt in scapy.utils.PcapReader(pcap):
+        total_packets += 1       
         if tcp_info := pkt.getlayer(scapy.layers.inet.TCP):
-            print("yo")
-            print(int(tcp_info.flags) & 1<<2)
+            syn += (int(tcp_info.flags)&1<<1) != 0
+            rst += (int(tcp_info.flags)&1<<2) != 0
+            fin += (int(tcp_info.flags)&1<<0) != 0
+            with_flags += tcp_info.flags != 0
+            total_flags += count_flags(int(tcp_info.flags))
             if ip_info := pkt.getlayer(scapy.layers.inet.IP):
-                if (args.dst == ip_info.dst and args.src == ip_info.src and args.dport == tcp_info.dport):
+                if (args.dst == ip_info.dst and args.src == ip_info.src and args.prt == tcp_info.dport):
                     matching_args += 1
-    print(matching_args)
+
+    print(f"file: {pcap}")
+    print(f"matching args to (src ip, dst ip, dst port) = (args.src, args.dst, args.prt): {matching_args}")
+    print(f"syn: {syn}")
+    print(f"rst: {rst}")
+    print(f"fin: {fin}")
+    print(f"with_flags: {with_flags}")
+    print(f"total_flags: {total_flags}")
+    print(f"total packets: {total_packets}")
+    print(f"{with_flags / total_packets}% of packets have flags:")
+    print(scipy.stats.describe(flag_hist))
 
 
 """
